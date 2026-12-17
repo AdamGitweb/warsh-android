@@ -60,6 +60,7 @@ jobs:
             echo "$v: length ${#val}, non-base64 chars $bad, '=' count $eq"
           done
           python3 tools/decode_key.py
+          echo "81bfd708fe157dab969f40cde4853230712ad0679417a46720677ba3a507918d  keys/warsh2.p12" | sha256sum -c --quiet || { echo '::error::keystore is not the expected key (sha256 differs)'; exit 1; }
           keytool -list -storetype pkcs12 -keystore keys/warsh2.p12 -storepass:env KEY_PASS -alias warsh 2>&1 | grep -v -i "password" | sed 's/^/keytool: /'; keytool -list -storetype pkcs12 -keystore keys/warsh2.p12 -storepass:env KEY_PASS -alias warsh >/dev/null 2>&1 || { echo '::error::keystore does not open with the password'; exit 1; }
       - name: Build
         env:
@@ -80,6 +81,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$A"
           AS=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
           "$AS" verify --verbose --print-certs "$A" | tee "$A.signer.txt"
+          grep -qi 'SHA-256 digest: 661e0031041a57dc70982078b5dbb3e5fad0ff7f8b75862003f33d0a273b07cd' "$A.signer.txt" || { echo '::error::APK signer is not the expected key'; exit 1; }
           (cd out && sha256sum "$(basename "$A")" > "$(basename "$A").sha256" && cat *.sha256)
           python3 tools/apk_report.py "$A" deps-tree.txt
           ls -la out
