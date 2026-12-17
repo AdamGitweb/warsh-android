@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.mok.warsh'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.mok.warsh'
+        minSdk 26
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
+        versionName System.getenv('VERSION_NAME') ?: '1.14'
+        ndk { abiFilters.addAll((System.getenv('ABIS') ?: 'arm64-v8a').split(',') as List) }
+    }
+    signingConfigs {
+        release {
+            // the key file is encrypted (AES-256); its password exists only in the repo's Actions secrets
+            storeFile file('../keys/warsh2.p12')
+            storeType 'pkcs12'
+            storePassword System.getenv('KEY_PASS') ?: ''
+            keyAlias 'warsh'
+            keyPassword System.getenv('KEY_PASS') ?: ''
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    androidResources { noCompress 'onnx', 'part0', 'part1', 'mp3' }
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.23.2'
+}

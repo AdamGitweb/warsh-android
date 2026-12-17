@@ -1,0 +1,9 @@
+keys/
+*.p12
+*.jks
+*.keystore
+build/
+.gradle/
+local.properties
+www/
+out/
