@@ -52,6 +52,12 @@ jobs:
         run: |
           test -n "$WARSH_KEYSTORE_B64_1" && test -n "$WARSH_KEYSTORE_B64_2" || { echo '::error::keystore secrets missing'; exit 1; }
           umask 077; mkdir -p keys
+          # shape check only (lengths and character counts, never the value)
+          for v in WARSH_KEYSTORE_B64_1 WARSH_KEYSTORE_B64_2; do
+            val="${!v}"; bad=$(printf '%s' "$val" | tr -d 'A-Za-z0-9+/=\n\r ' | wc -c)
+            eq=$(printf '%s' "$val" | tr -cd '=' | wc -c)
+            echo "$v: length ${#val}, non-base64 chars $bad, '=' count $eq"
+          done
           printf '%s%s' "$WARSH_KEYSTORE_B64_1" "$WARSH_KEYSTORE_B64_2" | tr -d ' \n\r' | base64 -d > keys/warsh2.p12
       - name: Build
         env:
