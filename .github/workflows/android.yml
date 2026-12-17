@@ -60,7 +60,7 @@ jobs:
             echo "$v: length ${#val}, non-base64 chars $bad, '=' count $eq"
           done
           python3 tools/decode_key.py
-          keytool -list -storetype pkcs12 -keystore keys/warsh2.p12 -storepass:env KEY_PASS -alias warsh | grep -i "fingerprint" || { echo '::error::keystore does not open with the password'; exit 1; }
+          keytool -list -storetype pkcs12 -keystore keys/warsh2.p12 -storepass:env KEY_PASS -alias warsh 2>&1 | grep -v -i "password" | sed 's/^/keytool: /'; keytool -list -storetype pkcs12 -keystore keys/warsh2.p12 -storepass:env KEY_PASS -alias warsh >/dev/null 2>&1 || { echo '::error::keystore does not open with the password'; exit 1; }
       - name: Build
         env:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
