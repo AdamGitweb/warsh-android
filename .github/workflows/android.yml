@@ -47,6 +47,7 @@ jobs:
           du -sh "$W"
       - name: Signing key from environment secrets
         env:
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
           WARSH_KEYSTORE_B64_1: ${{ secrets.WARSH_KEYSTORE_B64_1 }}
           WARSH_KEYSTORE_B64_2: ${{ secrets.WARSH_KEYSTORE_B64_2 }}
         run: |
@@ -58,7 +59,8 @@ jobs:
             eq=$(printf '%s' "$val" | tr -cd '=' | wc -c)
             echo "$v: length ${#val}, non-base64 chars $bad, '=' count $eq"
           done
-          printf '%s%s' "$WARSH_KEYSTORE_B64_1" "$WARSH_KEYSTORE_B64_2" | tr -d ' \n\r' | base64 -d > keys/warsh2.p12
+          python3 tools/decode_key.py
+          keytool -list -storetype pkcs12 -keystore keys/warsh2.p12 -storepass:env KEY_PASS -alias warsh | grep -i "fingerprint" || { echo '::error::keystore does not open with the password'; exit 1; }
       - name: Build
         env:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
