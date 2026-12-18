@@ -16,6 +16,10 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.webkit.ServiceWorkerClientCompat;
+import androidx.webkit.ServiceWorkerControllerCompat;
+import androidx.webkit.WebResourceRequestCompat;
+import androidx.webkit.WebResourceResponseCompat;
 import androidx.webkit.WebViewAssetLoader;
 
 /** The same app as the web version, shown full screen, with the speech models running natively (NativeAsr). */
@@ -43,6 +47,22 @@ public class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setTextZoom(100);
         web.addJavascriptInterface(new NativeAsr(this, web), "WarshNative");
+        // TASK 27 addendum 4B (option a): run the service worker in the APK too, so the
+        // updater's staged copy in Cache Storage (APP_CACHE) is what's served after an
+        // update. A service worker's own fetches do not pass through the WebViewClient
+        // below, so route its appassets requests through the same asset loader; anything
+        // else (other hosts, non-GET) is left untouched and returns null (normal handling).
+        // The signed-manifest update check is unchanged: one fixed HTTPS host, notification
+        // only at the native level, never installs by itself.
+        ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(new ServiceWorkerClientCompat() {
+            @Override public WebResourceResponseCompat shouldInterceptRequest(WebResourceRequestCompat request) {
+                Uri u = request.getUrl();
+                if (u == null || !"GET".equalsIgnoreCase(request.getMethod())
+                        || !"appassets.androidplatform.net".equals(u.getHost())) return null;
+                WebResourceResponse r = loader.shouldInterceptRequest(u);
+                return r == null ? null : WebResourceResponseCompat.fromWebResourceResponse(r);
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return loader.shouldInterceptRequest(r.getUrl());
