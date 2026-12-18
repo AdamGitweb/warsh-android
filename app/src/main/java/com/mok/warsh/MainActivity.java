@@ -18,8 +18,7 @@ import android.webkit.WebViewClient;
 
 import androidx.webkit.ServiceWorkerClientCompat;
 import androidx.webkit.ServiceWorkerControllerCompat;
-import androidx.webkit.WebResourceRequestCompat;
-import androidx.webkit.WebResourceResponseCompat;
+import androidx.webkit.WebViewFeature;
 import androidx.webkit.WebViewAssetLoader;
 
 /** The same app as the web version, shown full screen, with the speech models running natively (NativeAsr). */
@@ -54,15 +53,17 @@ public class MainActivity extends Activity {
         // else (other hosts, non-GET) is left untouched and returns null (normal handling).
         // The signed-manifest update check is unchanged: one fixed HTTPS host, notification
         // only at the native level, never installs by itself.
-        ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(new ServiceWorkerClientCompat() {
-            @Override public WebResourceResponseCompat shouldInterceptRequest(WebResourceRequestCompat request) {
-                Uri u = request.getUrl();
-                if (u == null || !"GET".equalsIgnoreCase(request.getMethod())
-                        || !"appassets.androidplatform.net".equals(u.getHost())) return null;
-                WebResourceResponse r = loader.shouldInterceptRequest(u);
-                return r == null ? null : WebResourceResponseCompat.fromWebResourceResponse(r);
-            }
-        });
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_BASIC_USAGE)
+                && WebViewFeature.isFeatureSupported(WebViewFeature.SERVICE_WORKER_SHOULD_INTERCEPT_REQUEST)) {
+            ServiceWorkerControllerCompat.getInstance().setServiceWorkerClient(new ServiceWorkerClientCompat() {
+                @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
+                    Uri u = request.getUrl();
+                    if (u == null || !"GET".equalsIgnoreCase(request.getMethod())
+                            || !"appassets.androidplatform.net".equals(u.getHost())) return null;
+                    return loader.shouldInterceptRequest(u);
+                }
+            });
+        }
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return loader.shouldInterceptRequest(r.getUrl());
